@@ -65,8 +65,8 @@ const nextConfig: NextConfig = {
          Temporaneo (307): i redirect girano prima dei rewrite, quindi il vecchio
          inoltro di /booking/ al vecchio host qui sotto non si attiva piu'. */
       {
-        source: '/booking/:path*',
-        destination: 'https://dev.prestigerent.com/booking/:path*',
+        source: '/booking/',
+        destination: 'https://dev.prestigerent.com/booking/',
         permanent: false,
       },
       /* 🔴 I TRE VECCHI INDIRIZZI DELLE LANDING (02/09/2026).
