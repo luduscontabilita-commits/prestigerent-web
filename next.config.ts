@@ -59,6 +59,16 @@ const nextConfig: NextConfig = {
      tenere. */
   async redirects() {
     return [
+      /* 🔴 /booking/ -> dev.prestigerent.com/booking/ (14/11/2026, decisione di Michele).
+         Il link che l'ufficio manda ai clienti deve finire sul WordPress di dev,
+         dove l'ufficio guarda le prenotazioni (Fluent Forms -> Booking Form).
+         Temporaneo (307): i redirect girano prima dei rewrite, quindi il vecchio
+         inoltro di /booking/ al vecchio host qui sotto non si attiva piu'. */
+      {
+        source: '/booking/:path*',
+        destination: 'https://dev.prestigerent.com/booking/:path*',
+        permanent: false,
+      },
       /* 🔴 I TRE VECCHI INDIRIZZI DELLE LANDING (02/09/2026).
        *
        * Stavano in un `.htaccess` dentro `/lp/` sul vecchio server. Quando
