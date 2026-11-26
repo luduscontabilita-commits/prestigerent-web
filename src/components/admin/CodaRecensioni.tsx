@@ -1097,6 +1097,12 @@ export function CodaRecensioni({
   meteo: Record<string, MeteoGiorno>;
 }) {
   const [filtro, setFiltro] = useState<Filtro>('bozze');
+  /* 🔴 VENTI ALLA VOLTA. Il 26/11/2026, entrate 141 recensioni in un
+     colpo, il pannello disegnava 155 riquadri (ognuno con casella di testo
+     e controlli) e il browser si bloccava per decine di secondi. Nessuno ne
+     approva 155 in fila: se ne mostrano venti, e un pulsante ne aggiunge
+     altre venti. */
+  const [quante, setQuante] = useState(20);
   /* le righe scelte a mano per uscire subito: «devo poter decidere se e
      quali pubblicare subito o meno» */
   const [scelte, setScelte] = useState<Set<number>>(new Set());
@@ -1584,7 +1590,7 @@ export function CodaRecensioni({
         </Card>
       ) : (
         <Stack gap="md">
-          {viste.map((r) => (
+          {viste.slice(0, quante).map((r) => (
             <Riquadro
               key={r.id}
               r={r}
@@ -1598,6 +1604,11 @@ export function CodaRecensioni({
               }}
             />
           ))}
+          {viste.length > quante ? (
+            <Button size="lg" variant="light" onClick={() => setQuante((n) => n + 20)}>
+              Mostra altre 20 (ne restano {viste.length - quante})
+            </Button>
+          ) : null}
         </Stack>
       )}
     </Stack>
