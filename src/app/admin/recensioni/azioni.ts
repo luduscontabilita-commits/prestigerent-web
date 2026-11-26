@@ -608,3 +608,75 @@ export async function segnaPubblicata(id: number): Promise<Esito> {
   revalidatePath('/admin/recensioni/');
   return { ok: true };
 }
+
+/* ─────────────────────────────────────────────────────────────────────
+   SCARICA DA VIATOR: le recensioni lette dal portale fornitori, col testo.
+
+   Le legge il segnalibro «Manda al pannello» (src/lib/segnalibro-viator.ts)
+   DAL BROWSER di chi e' entrato su supplier.viator.com: il server non puo'
+   farlo, Viator risponde 403 e vuole il login col codice. Qui arrivano gia'
+   lette, e si mettono in coda come `letta`; le bozze le fa scrivere il
+   pannello UNA ALLA VOLTA chiamando `scriviRisposta()`, perche' 140 chiamate
+   al modello in una sola azione supererebbero il tetto di 60 secondi.
+
+   Doppioni: il confronto e' su prodotto + titolo, come in importaRiepilogo.
+   Una riga che c'e' gia' col testo non si tocca; una che c'e' senza testo
+   (entrata dall'email) si COMPLETA. Provato il 26/11/2026 su 160 recensioni
+   dal 20/10: 141 nuove, 19 gia' presenti, zero doppioni, e il totale dal
+   24/10 (132) coincide con la somma dei riepiloghi email di Viator.
+   ───────────────────────────────────────────────────────────────────── */
+export type DaPortale = {
+  data: string; autore: string; fonte: 'viator' | 'tripadvisor';
+  voto: number | null; prodotto: string; titolo: string; testo: string;
+};
+
+export async function importaDaPortale(
+  voci: DaPortale[]
+): Promise<Esito & { lette?: number; nuove?: number; completate?: number; daScrivere?: number[] }> {
+  const chi = await chiAgisce();
+  if (!chi.io) return { ok: false, errore: chi.errore ?? 'Non autorizzato.' };
+  if (!Array.isArray(voci) || !voci.length) return { ok: false, errore: 'Nessuna recensione ricevuta.' };
+  if (voci.length > 1000) return { ok: false, errore: 'Troppe recensioni in un colpo solo.' };
+
+  const pulita = (v: DaPortale) => ({
+    data: /^\d{4}-\d{2}-\d{2}$/.test(String(v.data)) ? String(v.data) : null,
+    autore: String(v.autore ?? '').slice(0, 200),
+    fonte: v.fonte === 'tripadvisor' ? 'tripadvisor' : 'viator',
+    voto: Number.isInteger(v.voto) && (v.voto as number) >= 1 && (v.voto as number) <= 5 ? v.voto : null,
+    prodotto: String(v.prodotto ?? '').slice(0, 500),
+    titolo: String(v.titolo ?? '').slice(0, 500),
+    testo: String(v.testo ?? '').slice(0, 20000),
+  });
+  const lista = voci.map(pulita).filter((v) => v.titolo && v.testo);
+
+  const sb = await supabaseServer();
+  const { data: gia, error } = await sb
+    .from('coda_recensioni')
+    .select('id,prodotto,titolo,testo')
+    .in('titolo', [...new Set(lista.map((v) => v.titolo))]);
+  if (error) return { ok: false, errore: error.message };
+
+  const norm = (s: string | null) => (s ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
+  let nuove = 0, completate = 0;
+  const daScrivere: number[] = [];
+  for (const v of lista) {
+    const stessi = (gia ?? []).filter((r) => norm(r.prodotto as string) === norm(v.prodotto) && norm(r.titolo as string) === norm(v.titolo));
+    if (stessi.some((r) => (r.testo as string | null)?.trim())) continue;
+    const campi = { autore: v.autore, testo: v.testo, voto: v.voto, data_recensione: v.data, lingua: 'en', stato: 'letta' };
+    if (stessi.length) {
+      const { error: e } = await sb.from('coda_recensioni').update(campi).eq('id', stessi[0].id);
+      if (e) return { ok: false, errore: e.message };
+      completate++; daScrivere.push(stessi[0].id as number);
+    } else {
+      const { data: n, error: e } = await sb
+        .from('coda_recensioni')
+        .insert({ ...campi, fonte: v.fonte, portale: 'viator', prodotto: v.prodotto, titolo: v.titolo })
+        .select('id')
+        .single();
+      if (e) return { ok: false, errore: e.message };
+      nuove++; daScrivere.push(n.id as number);
+    }
+  }
+  revalidatePath('/admin/recensioni/');
+  return { ok: true, lette: lista.length, nuove, completate, daScrivere };
+}

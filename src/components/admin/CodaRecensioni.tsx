@@ -570,12 +570,12 @@ function Riquadro({
               </Badge>
             ) : null}
           </Group>
-          <Text size="xs" c="dimmed">
+          <Text size="md" fw={700}>
             {r.stato === 'pubblicata'
               ? `incollata il ${quando(r.pubblicata_il)}`
-              : r.pubblicare_il
-                ? `uscirebbe il ${quando(r.pubblicare_il)}`
-                : 'nessun orario assegnato'}
+              : r.data_recensione
+                ? `scritta il ${new Date(r.data_recensione + 'T12:00:00Z').toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' })}`
+                : 'data non nota'}
           </Text>
         </Group>
 

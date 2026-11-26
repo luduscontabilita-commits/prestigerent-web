@@ -5,6 +5,7 @@ import { Guscio } from '@/components/admin/Guscio';
 import { vociPerRuolo } from '@/lib/menu-admin';
 import { CodaRecensioni, type Riga } from '@/components/admin/CodaRecensioni';
 import { meteoGiorni } from '@/lib/meteo';
+import { ScaricaViator } from '@/components/admin/ScaricaViator';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { robots: { index: false, follow: false } };
@@ -63,7 +64,7 @@ export default async function RecensioniPannello() {
     sb
       .from('coda_recensioni')
       .select(
-        'id,fonte,portale,prodotto,titolo,autore,voto,lingua,testo,risposta,corretto,stato,modello,costo,link_risposta,pubblicare_il,pubblicata_il,data_recensione,data_servizio,nota'
+        'id,fonte,portale,prodotto,titolo,autore,voto,lingua,testo,risposta,corretto,stato,modello,costo,link_risposta,pubblicare_il,pubblicata_il,data_recensione,data_servizio,nota,creata'
       )
       .order('id', { ascending: false }),
     /* l'interruttore della pubblicazione automatica: una riga sola, e se
@@ -87,12 +88,15 @@ export default async function RecensioniPannello() {
     const pa = PESO[a.stato] ?? 9;
     const pb = PESO[b.stato] ?? 9;
     if (pa !== pb) return pa - pb;
-    /* dentro lo stesso stato: prima quella che tocca prima. Chi non ha
-       un orario assegnato sta in cima -- e' una riga su cui non e' ancora
-       passato nessuno. */
-    const ta = a.pubblicare_il ? Date.parse(a.pubblicare_il) : 0;
-    const tb = b.pubblicare_il ? Date.parse(b.pubblicare_il) : 0;
-    return ta - tb;
+    /* dentro lo stesso stato: DALLA PIU' RECENTE. Prima era per orario di
+       uscita, e il 26/11/2026 la proprieta' ha aperto il pannello e non
+       capiva «di quando sono, che giorno»: in cima c'erano bozze del 22/10
+       con un «uscirebbe il 23/10» gia' scaduto da un mese. Chi legge vuole
+       sapere cosa e' arrivato ieri. */
+    const da = a.data_recensione ?? '';
+    const db = b.data_recensione ?? '';
+    if (da !== db) return db.localeCompare(da);
+    return b.id - a.id;
   });
 
   return (
@@ -117,6 +121,21 @@ export default async function RecensioniPannello() {
           </Text>
         </Alert>
       ) : null}
+
+      <ScaricaViator
+        ultimoIngresso={
+          ((data ?? []) as { creata?: string }[]).reduce<string | null>(
+            (m, r) => (r.creata && (!m || r.creata > m) ? r.creata : m),
+            null
+          )
+        }
+        recensionePiuRecente={
+          ((data ?? []) as Riga[]).reduce<string | null>(
+            (m, r) => (r.data_recensione && (!m || r.data_recensione > m) ? r.data_recensione : m),
+            null
+          )
+        }
+      />
 
       <CodaRecensioni righe={righe} impostazioni={impostazioni} meteo={meteoPerGiorno} />
     </Guscio>
