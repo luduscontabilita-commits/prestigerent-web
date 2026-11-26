@@ -44,10 +44,11 @@ let cambiata=false;for(let k=0;k<40;k++){await S(300);if(card()&&card().innerTex
 const voci=tutte.filter(v=>v.data&&new Date(v.data+'T12:00:00')>=fino);
 const pacco=JSON.stringify({prestige:'recensioni-viator',voci});
 dì('Lette <b>'+voci.length+'</b> recensioni (dal '+fino.toLocaleDateString('it-IT')+').<br><br><button id=prgo style="width:100%;padding:14px;font-size:18px;background:#e8590c;color:#fff;border:0;border-radius:8px;cursor:pointer">MANDA AL PANNELLO</button><div id=prok style="margin-top:10px;font-size:14px"></div>');
-document.getElementById('prgo').onclick=async()=>{let ok='';
+document.getElementById('prgo').onclick=async()=>{let ok='';const esito=document.getElementById('prok');esito.innerHTML='Copio...';
 try{if(window.opener){window.opener.postMessage(pacco,'https://prestigerent.com');ok='Mandate alla scheda del pannello. ';}}catch(e){}
-try{await navigator.clipboard.writeText(pacco);ok+='Copiate anche negli appunti.';}catch(e){}
-document.getElementById('prok').innerHTML=(ok||'Non sono riuscito a mandarle: riprova.')+'<br><b>Torna alla scheda del pannello.</b> Se non sono arrivate da sole, premi lì «Incolla da Viator».';};
+try{await Promise.race([navigator.clipboard.writeText(pacco),S(3000).then(()=>{throw 0})]);ok+='Copiate negli appunti. ';}catch(e){
+try{const t=document.createElement('textarea');t.value=pacco;document.body.appendChild(t);t.select();if(document.execCommand('copy'))ok+='Copiate negli appunti. ';t.remove();}catch(e2){}}
+esito.innerHTML=(ok||'Non sono riuscito a mandarle: riprova.')+'<br><b>Torna alla scheda del pannello.</b> Se non sono arrivate da sole, premi lì «Incolla da Viator».';};
 })()`;
 
 /** L'indirizzo da trascinare nella barra dei preferiti. */
