@@ -695,8 +695,8 @@ export async function importaDaPortale(
       Stessi freni del giro (src/lib/pubblicazione.ts), tranne due:
       - l'interruttore no: quello governa il giro AUTOMATICO, e qui c'e'
         una persona che preme il pulsante;
-      - «una per giro» no: il segnalibro le distanzia da solo (20-45
-        secondi a caso fra una e l'altra).
+      - «una per giro» no: il segnalibro le distanzia da solo (25-50
+        secondi a caso fra una e l'altra, massimo 5 e 4-5 minuti a giro).
       Restano: niente se c'e' una riga in errore, il tetto giornaliero,
       solo approvate con l'orario scaduto, i controlli d'uscita rifatti,
       niente gravi.

@@ -14,7 +14,15 @@
  *   5. RILEGGE la scheda: il nostro testo deve comparire li' sotto. Solo
  *      allora e' «fatta». Se no e' «errore» e il giro SI FERMA: uno che
  *      sbaglia una volta e continua ne sbaglia dieci.
- * Fra una e l'altra aspetta 20-45 secondi a caso: niente raffiche.
+ * IL RITMO, deciso dalla proprieta' il 30/11/2026 («qualche secondo
+ * random, al centesimo»; «4-5 minuti IN TOTALE, non di piu'»):
+ *  - dentro ogni risposta pause a caso al centesimo: lettura 1,5-4 s,
+ *    dopo Respond 1-3 s, dopo l'incolla 2-5 s, dopo il ruolo 1-3 s;
+ *  - fra una risposta e l'altra 25-50 s;
+ *  - al massimo 5 per giro, e il giro si chiude entro 4 minuti e mezzo:
+ *    le altre restano approvate per il giro dopo.
+ * Niente digitazione lettera per lettera: chi risponde incolla, e un
+ * tasto premuto da un programma il browser lo marca comunque come tale.
  * Alla fine un pulsante rimanda l'esito al pannello, che segna le
  * pubblicate.
  *
@@ -27,6 +35,8 @@
  */
 const sorgente = String.raw`(async()=>{
 const S=ms=>new Promise(r=>setTimeout(r,ms));
+const P=(a,b)=>S(Math.round((a+Math.random()*(b-a))*100)*10);
+const T0=Date.now();const MAXGIRO=270e3;const MAXVOCI=5;
 const box=document.createElement('div');
 box.style.cssText='position:fixed;z-index:999999;top:20px;right:20px;width:400px;max-height:80vh;overflow:auto;padding:20px;background:#fff;border:3px solid #2f9e44;border-radius:12px;font:16px Arial;box-shadow:0 8px 30px #0004';
 document.body.appendChild(box);
@@ -40,6 +50,7 @@ if(!voci){try{voci=leggiPacco(await navigator.clipboard.readText());}catch(e){}}
 if(!voci){dì('Non trovo l&rsquo;elenco. Nel pannello premi di nuovo <b>PUBBLICA SU VIATOR</b>, poi torna qui e incollalo qui sotto (Ctrl+V):<br><textarea id=prin style="width:100%;height:80px;margin-top:8px"></textarea>');
 voci=await new Promise(res=>{document.getElementById('prin').addEventListener('input',e=>{const v=leggiPacco(e.target.value);if(v)res(v);});});}
 if(!voci.length){dì('Nessuna risposta da pubblicare.');return;}
+const rinviate=voci.length>MAXVOCI?voci.length-MAXVOCI:0;voci=voci.slice(0,MAXVOCI);
 const esc=s=>String(s||'').replace(/[<>&"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const pulisci=s=>(s||'').toLowerCase().replace(/\s+/g,' ').replace(/[.…]+$/g,'').trim();
 const z=n=>String(n).padStart(2,'0');
@@ -62,17 +73,18 @@ const limite=piuVecchia?new Date(new Date(piuVecchia+'T12:00:00').getTime()-4*86
 let fermo=false;
 const stato=t=>dì(t+'<br><br><small>Fatte '+esito.fatte.length+' di '+voci.length+(esito.giaFatte.length?', gia&rsquo; fatte '+esito.giaFatte.length:'')+'. Non chiudere questa scheda.</small>');
 const pubblica=async(r,v)=>{
-v.scrollIntoView({block:'center'});await S(500);
+v.scrollIntoView({behavior:'smooth',block:'center'});await P(1.5,4);
 const rb=btn('Respond to review',v);if(!rb)return 'non trovo il pulsante Respond to review';
-rb.click();let ta=null;for(let k=0;k<30&&!ta;k++){await S(300);ta=document.querySelector('textarea');}
+rb.click();await P(1,3);let ta=null;for(let k=0;k<30&&!ta;k++){await S(300);ta=document.querySelector('textarea');}
 if(!ta)return 'la finestra di risposta non si e&rsquo; aperta';
 let dlg=ta;while(dlg&&dlg!==document.body&&!(dlg.innerText||'').includes(r.autore))dlg=dlg.parentElement;
 if(!dlg||dlg===document.body){const c=btn('Cancel');if(c)c.click();return 'la finestra aperta non e&rsquo; quella di '+r.autore;}
 Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(ta,r.testo);
 ta.dispatchEvent(new Event('input',{bubbles:true}));ta.dispatchEvent(new Event('change',{bubbles:true}));
+await P(2,5);
 const sel=[...document.querySelectorAll('select')].find(s=>[...s.options].some(o=>o.value==='GUEST_RELATIONS_MANAGER'));
 if(sel){Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(sel,'GUEST_RELATIONS_MANAGER');sel.dispatchEvent(new Event('change',{bubbles:true}));}
-await S(600);
+await P(1,3);
 if(ta.value.trim()!==r.testo.trim()){const c=btn('Cancel');if(c)c.click();return 'il testo non e&rsquo; entrato nella casella';}
 const sb=btn('Submit');if(!sb||sb.disabled){const c=btn('Cancel');if(c)c.click();return 'il pulsante Submit non e&rsquo; attivo';}
 sb.click();
@@ -89,7 +101,7 @@ while(trovata&&!fermo){trovata=false;
 for(const v of schede()){const r=restano.find(x=>combacia(x,v));if(!r)continue;trovata=true;
 restano.splice(restano.indexOf(r),1);
 if(haNostra(v,r)||giaRisposta(v)){if(haNostra(v,r))esito.giaFatte.push(r.id);else esito.errori.push({id:r.id,perche:'su Viator c&rsquo;e&rsquo; gia&rsquo; una risposta diversa'});break;}
-if(esito.fatte.length){const att=20+Math.floor(Math.random()*26);for(let s=att;s>0;s--){stato('Prossima: '+esc(r.autore)+' fra '+s+' secondi');await S(1000);}}
+if(esito.fatte.length){const att=Math.round((25+Math.random()*25)*100)*10;if(Date.now()-T0+att+20e3>MAXGIRO){restano.push(r);fermo=true;esito.tempo=true;break;}const fine=Date.now()+att;while(Date.now()<fine){stato('Prossima: '+esc(r.autore)+' fra '+Math.ceil((fine-Date.now())/1000)+' secondi');await S(250);}}
 stato('Pubblico la risposta a <b>'+esc(r.autore)+'</b>...');
 const f0=firma();
 const err=await pubblica(r,v);
@@ -102,10 +114,11 @@ const ul=schede().slice(-1)[0];
 if(ul&&limite){const d=new Date(visto(ul).data);if(!isNaN(d)&&d<limite)break;}
 const nx=btn('>');if(!nx||nx.disabled)break;const f=firma();nx.click();if(!await aspettaCambio(f))break;await S(400);}
 if(restano.length&&!fermo)await primaPagina();else break;}
-esito.nonTrovate=restano.map(r=>r.id);
+const dopo=rinviate+(esito.tempo?restano.length:0);
+esito.nonTrovate=esito.tempo?[]:restano.map(r=>r.id);delete esito.tempo;
 const pacco=JSON.stringify(esito);
 const err=esito.errori.length?'<br><span style="color:#c92a2a"><b>Fermato:</b> '+esito.errori.map(e=>e.perche).join('; ')+'</span>':'';
-dì('Pubblicate <b>'+esito.fatte.length+'</b> di '+voci.length+'.'+(esito.giaFatte.length?' Gia&rsquo; presenti: '+esito.giaFatte.length+'.':'')+(esito.nonTrovate.length?' Non trovate: '+esito.nonTrovate.length+' (restano approvate).':'')+err+'<br><br><button id=prgo style="width:100%;padding:14px;font-size:18px;background:#2f9e44;color:#fff;border:0;border-radius:8px;cursor:pointer">SEGNA NEL PANNELLO</button><div id=prok style="margin-top:10px;font-size:14px"></div>');
+dì('Pubblicate <b>'+esito.fatte.length+'</b> di '+voci.length+'.'+(esito.giaFatte.length?' Gia&rsquo; presenti: '+esito.giaFatte.length+'.':'')+(esito.nonTrovate.length?' Non trovate: '+esito.nonTrovate.length+' (restano approvate).':'')+(dopo?'<br>Altre <b>'+dopo+'</b> al prossimo giro: un giro dura al massimo 4-5 minuti.':'')+err+'<br><br><button id=prgo style="width:100%;padding:14px;font-size:18px;background:#2f9e44;color:#fff;border:0;border-radius:8px;cursor:pointer">SEGNA NEL PANNELLO</button><div id=prok style="margin-top:10px;font-size:14px"></div>');
 try{if(window.opener){window.opener.postMessage(pacco,'https://prestigerent.com');document.getElementById('prok').innerHTML='<b>Gia&rsquo; mandato al pannello.</b> Il pulsante serve solo se il pannello non si e&rsquo; aggiornato.';}}catch(e){}
 document.getElementById('prgo').onclick=async()=>{let ok='';const o=document.getElementById('prok');o.innerHTML='Mando...';
 try{if(window.opener){window.opener.postMessage(pacco,'https://prestigerent.com');ok='Mandato alla scheda del pannello. ';}}catch(e){}
