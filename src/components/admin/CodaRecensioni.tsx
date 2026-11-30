@@ -484,6 +484,13 @@ function Riquadro({
     });
   }
 
+  /* 🔴 LE PUBBLICATE SI CHIUDONO. Una risposta uscita non si tocca piu',
+     ma restava aperta e grande come le bozze: «stanno in mezzo alle
+     palle» (proprieta', 30/11/2026). Chiusa e' una riga sola, verde, che
+     dice chi, cosa e quando; un clic la riapre per rileggerla. */
+  const [aperta, setAperta] = useState(false);
+  const dalSegnalibro = r.stato === 'pubblicata' && /^Pubblicata su Viator/.test(r.nota ?? '');
+
   async function copia() {
     try {
       await navigator.clipboard.writeText(risposta);
@@ -492,6 +499,38 @@ function Riquadro({
     } catch {
       setMessaggio('Il browser non ha concesso la copia: seleziona il testo e copialo a mano.');
     }
+  }
+
+  if (r.stato === 'pubblicata' && !aperta) {
+    return (
+      <Card withBorder radius="md" padding="xs" bg="var(--mantine-color-green-0)">
+        <Group justify="space-between" wrap="wrap" gap="xs">
+          <Group gap={8} wrap="wrap">
+            <Badge color="green" variant="filled">
+              {dalSegnalibro ? 'pubblicata su Viator' : 'incollata a mano'}
+            </Badge>
+            <Badge color={COLORE_FONTE[r.fonte] ?? 'gray'} variant="light" size="sm">
+              {r.fonte}
+            </Badge>
+            <Stelle voto={r.voto} />
+            <Text size="sm" fw={600}>
+              {r.autore || 'senza nome'}
+            </Text>
+            <Text size="sm" c="dimmed" lineClamp={1} maw={420}>
+              «{r.titolo}»
+            </Text>
+          </Group>
+          <Group gap={8}>
+            <Text size="sm" fw={600}>
+              {quando(r.pubblicata_il)}
+            </Text>
+            <Button size="compact-sm" variant="subtle" onClick={() => setAperta(true)}>
+              Apri
+            </Button>
+          </Group>
+        </Group>
+      </Card>
+    );
   }
 
   return (
@@ -544,7 +583,7 @@ function Riquadro({
                   : undefined
               }
             >
-              {r.stato === 'pubblicata' ? 'incollata a mano' : r.stato}
+              {r.stato === 'pubblicata' ? (dalSegnalibro ? 'pubblicata su Viator' : 'incollata a mano') : r.stato}
             </Badge>
             <Stelle voto={r.voto} />
             <Text size="sm" fw={600}>
@@ -572,7 +611,7 @@ function Riquadro({
           </Group>
           <Text size="md" fw={700}>
             {r.stato === 'pubblicata'
-              ? `incollata il ${quando(r.pubblicata_il)}`
+              ? `${dalSegnalibro ? 'pubblicata' : 'incollata'} il ${quando(r.pubblicata_il)}`
               : r.data_recensione
                 ? `scritta il ${new Date(r.data_recensione + 'T12:00:00Z').toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' })}`
                 : 'data non nota'}

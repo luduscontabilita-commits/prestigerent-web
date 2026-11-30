@@ -780,7 +780,14 @@ export async function esitoPubblicazioneViator(e: EsitoViator): Promise<Esito & 
   if (ok.length) {
     const { data, error } = await sb
       .from('coda_recensioni')
-      .update({ stato: 'pubblicata', pubblicata_il: new Date().toISOString(), chi: chi.io.id })
+      .update({
+        stato: 'pubblicata',
+        pubblicata_il: new Date().toISOString(),
+        chi: chi.io.id,
+        /* il pannello distingue cosi' «pubblicata su Viator» (dal
+           segnalibro, riletta sotto la recensione) da «incollata a mano» */
+        nota: 'Pubblicata su Viator dal segnalibro, risposta riletta sotto la recensione.',
+      })
       .in('id', ok)
       .eq('stato', 'approvata')
       .select('id');
