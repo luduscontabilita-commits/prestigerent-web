@@ -734,8 +734,12 @@ export async function daPubblicareSuViator(): Promise<Esito & { voci?: DaPubblic
   const oggi = righe.filter(
     (r) => r.stato === 'pubblicata' && r.pubblicata_il && adesso - Date.parse(r.pubblicata_il) < 864e5
   ).length;
-  const tetto = Math.max(0, (imp?.max_al_giorno ?? 20) - oggi);
-  if (!tetto) return { ok: true, voci: [], perche: `Tetto giornaliero raggiunto (${oggi} nelle ultime 24 ore).` };
+  /* 🔴 30/11/2026, la proprieta': «leva sto tetto». Niente piu' limite
+     giornaliero: restano il massimo di 5 per giro e le pause del
+     segnalibro. `oggi` e `imp` restano letti per chi volesse rimetterlo. */
+  void oggi;
+  void imp;
+  const tetto = Number.POSITIVE_INFINITY;
 
   const approvate = righe.filter((r) => r.stato === 'approvata' && (r.portale ?? 'viator') === 'viator');
   const dopo = approvate.filter((r) => !r.pubblicare_il || Date.parse(r.pubblicare_il) > adesso).length;
