@@ -3,10 +3,11 @@
 import { revalidatePath } from 'next/cache';
 import { chiAgisce, supabaseServer } from '@/lib/auth';
 import { chiedi, ErroreModello, MODELLO_PREDEFINITO, modelloValido } from '@/lib/modello';
-import { compitoDi, graveDi, sistemaDi, type Recensione } from '@/lib/risposte';
+import { compitoDi, graveDi, guaiDi, siPuoPubblicare, sistemaDi, type Recensione } from '@/lib/risposte';
 import { invia } from '@/lib/posta';
 import { quandoPubblicare } from '@/lib/attesa';
 import { daRiepilogoViator } from '@/lib/posta-recensioni';
+import { testoDaPubblicare, type RigaCoda } from '@/lib/pubblicazione';
 
 /* LE AZIONI DELLA CODA DELLE RECENSIONI.
  *
@@ -679,4 +680,121 @@ export async function importaDaPortale(
   }
   revalidatePath('/admin/recensioni/');
   return { ok: true, lette: lista.length, nuove, completate, daScrivere };
+}
+
+/* ─────────────────────────────────────────────────────────────────────
+   PUBBLICA SU VIATOR: il pulsante del pannello + il segnalibro.
+
+   Chiesto dalla proprieta' il 30/11/2026: «mi serve un pulsante pubblica
+   che pubblica quelle approvate». Viator non ha un'API di scrittura,
+   quindi a incollare e' il segnalibro «Pubblica approvate»
+   (src/lib/segnalibro-pubblica.ts) DENTRO supplier.viator.com, nel
+   browser di chi e' entrato. Qui ci sono le due meta' lato server:
+
+   1. `daPubblicareSuViator()`: l'elenco di cosa puo' uscire ADESSO.
+      Stessi freni del giro (src/lib/pubblicazione.ts), tranne due:
+      - l'interruttore no: quello governa il giro AUTOMATICO, e qui c'e'
+        una persona che preme il pulsante;
+      - «una per giro» no: il segnalibro le distanzia da solo (20-45
+        secondi a caso fra una e l'altra).
+      Restano: niente se c'e' una riga in errore, il tetto giornaliero,
+      solo approvate con l'orario scaduto, i controlli d'uscita rifatti,
+      niente gravi.
+   2. `esitoPubblicazioneViator()`: il registro di cosa e' uscito davvero.
+      Il segnalibro segna «fatta» solo dopo aver RILETTO la risposta
+      sotto la recensione giusta; «errore» se qualcosa non combaciava.
+   ───────────────────────────────────────────────────────────────────── */
+export type DaPubblicare = { id: number; autore: string; titolo: string; data: string | null; testo: string };
+
+export async function daPubblicareSuViator(): Promise<Esito & { voci?: DaPubblicare[]; perche?: string; dopo?: number }> {
+  const chi = await chiAgisce();
+  if (!chi.io) return { ok: false, errore: chi.errore ?? 'Non autorizzato.' };
+
+  const sb = await supabaseServer();
+  const [{ data, error }, { data: imp }] = await Promise.all([
+    sb
+      .from('coda_recensioni')
+      .select('id,fonte,portale,autore,voto,titolo,testo,lingua,prodotto,stato,risposta,corretto,pubblicare_il,pubblicata_il,data_recensione')
+      .in('stato', ['approvata', 'errore', 'pubblicata']),
+    sb.from('impostazioni_recensioni').select('max_al_giorno').eq('id', true).maybeSingle(),
+  ]);
+  if (error) return { ok: false, errore: error.message };
+  const righe = (data ?? []) as (RigaCoda & { portale: string | null })[];
+
+  const inErrore = righe.filter((r) => r.stato === 'errore');
+  if (inErrore.length) {
+    return {
+      ok: true,
+      voci: [],
+      perche: `${inErrore.length} risposta/e in ERRORE (filtro «Errore»): guardale e sbloccale prima di pubblicare altro.`,
+    };
+  }
+
+  const adesso = Date.now();
+  const oggi = righe.filter(
+    (r) => r.stato === 'pubblicata' && r.pubblicata_il && adesso - Date.parse(r.pubblicata_il) < 864e5
+  ).length;
+  const tetto = Math.max(0, (imp?.max_al_giorno ?? 20) - oggi);
+  if (!tetto) return { ok: true, voci: [], perche: `Tetto giornaliero raggiunto (${oggi} nelle ultime 24 ore).` };
+
+  const approvate = righe.filter((r) => r.stato === 'approvata' && (r.portale ?? 'viator') === 'viator');
+  const dopo = approvate.filter((r) => !r.pubblicare_il || Date.parse(r.pubblicare_il) > adesso).length;
+  const voci: DaPubblicare[] = [];
+  for (const r of approvate
+    .filter((r) => r.pubblicare_il && Date.parse(r.pubblicare_il) <= adesso)
+    .sort((a, b) => (a.pubblicare_il ?? '').localeCompare(b.pubblicare_il ?? ''))) {
+    const testo = testoDaPubblicare(r);
+    if (!testo || !r.testo || graveDi(r.testo)) continue;
+    const rec: Recensione = {
+      id: r.id, fonte: r.fonte, autore: r.autore, voto: r.voto, titolo: r.titolo, testo: r.testo,
+      lingua: r.lingua, tour_slug: r.prodotto, data: r.data_recensione,
+    };
+    if (!siPuoPubblicare(guaiDi(testo, rec))) continue;
+    voci.push({ id: r.id, autore: r.autore ?? '', titolo: r.titolo ?? '', data: r.data_recensione, testo });
+    if (voci.length >= tetto) break;
+  }
+  return {
+    ok: true,
+    voci,
+    dopo,
+    perche: voci.length ? undefined : 'Nessuna approvata con l’orario scaduto. Per farne uscire una prima, «Esci adesso» sulla sua riga.',
+  };
+}
+
+export type EsitoViator = {
+  fatte: number[];
+  /** gia' con la nostra risposta sul portale: si segnano pubblicate */
+  giaFatte: number[];
+  errori: { id: number; perche: string }[];
+  nonTrovate: number[];
+};
+
+export async function esitoPubblicazioneViator(e: EsitoViator): Promise<Esito & { segnate?: number }> {
+  const chi = await chiAgisce();
+  if (!chi.io) return { ok: false, errore: chi.errore ?? 'Non autorizzato.' };
+
+  const numeri = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is number => Number.isInteger(x)) : []);
+  const ok = [...numeri(e?.fatte), ...numeri(e?.giaFatte)];
+  const sb = await supabaseServer();
+  let segnate = 0;
+  if (ok.length) {
+    const { data, error } = await sb
+      .from('coda_recensioni')
+      .update({ stato: 'pubblicata', pubblicata_il: new Date().toISOString(), chi: chi.io.id })
+      .in('id', ok)
+      .eq('stato', 'approvata')
+      .select('id');
+    if (error) return { ok: false, errore: error.message };
+    segnate = (data ?? []).length;
+  }
+  for (const x of Array.isArray(e?.errori) ? e.errori.slice(0, 50) : []) {
+    if (!Number.isInteger(x?.id)) continue;
+    await sb
+      .from('coda_recensioni')
+      .update({ stato: 'errore', nota: `Pubblicazione su Viator: ${String(x.perche ?? '').replace(/&rsquo;/g, "'").slice(0, 300)}`, chi: chi.io.id })
+      .eq('id', x.id)
+      .eq('stato', 'approvata');
+  }
+  revalidatePath('/admin/recensioni/');
+  return { ok: true, segnate };
 }

@@ -20,9 +20,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Alert, Button, Card, Group, Progress, Stack, Text } from '@mantine/core';
-import { IconBookmark, IconClipboard, IconDownload } from '@tabler/icons-react';
-import { importaDaPortale, scriviRisposta, type DaPortale } from '@/app/admin/recensioni/azioni';
+import { IconBookmark, IconClipboard, IconDownload, IconSend } from '@tabler/icons-react';
+import {
+  daPubblicareSuViator,
+  esitoPubblicazioneViator,
+  importaDaPortale,
+  scriviRisposta,
+  type DaPortale,
+  type DaPubblicare,
+  type EsitoViator,
+} from '@/app/admin/recensioni/azioni';
 import { SEGNALIBRO_VIATOR } from '@/lib/segnalibro-viator';
+import { SEGNALIBRO_PUBBLICA } from '@/lib/segnalibro-pubblica';
 
 const ORIGINE_VIATOR = 'https://supplier.viator.com';
 
@@ -52,15 +61,68 @@ export function ScaricaViator({
   /* 🔴 React non scrive un href «javascript:» (lo blocca per sicurezza):
      lo si mette a mano sul nodo. E' un segnalibro che l'utente trascina,
      non un link che il pannello esegue. */
+  const segnalibroPubblica = useRef<HTMLAnchorElement>(null);
+  /* l'elenco da pubblicare si chiede al server APPENA si apre il pannello:
+     al clic deve andare negli appunti subito, e il browser lascia scrivere
+     negli appunti solo nell'istante del clic, non dopo un'attesa */
+  const [pronte, setPronte] = useState<{ voci: DaPubblicare[]; perche?: string; dopo?: number } | null>(null);
+  const pacco = useRef('');
+  const ricarica = async () => {
+    const r = await daPubblicareSuViator();
+    if (!r.ok) return setPronte({ voci: [], perche: r.errore });
+    const voci = r.voci ?? [];
+    pacco.current = JSON.stringify({ prestige: 'pubblica-viator', voci });
+    setPronte({ voci, perche: r.perche, dopo: r.dopo });
+  };
+
   useEffect(() => {
     segnalibro.current?.setAttribute('href', SEGNALIBRO_VIATOR);
+    segnalibroPubblica.current?.setAttribute('href', SEGNALIBRO_PUBBLICA);
+    void ricarica();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const riceviEsito = async (e: EsitoViator) => {
+    if (occupato.current) return;
+    occupato.current = true;
+    setErrore(null);
+    const r = await esitoPubblicazioneViator(e);
+    occupato.current = false;
+    if (!r.ok) return setErrore(r.errore ?? 'Errore nel segnare le pubblicate.');
+    const n = (e.errori ?? []).length;
+    setStato(
+      `Pubblicate su Viator: ${e.fatte.length}` +
+        (e.giaFatte.length ? `, gia\` presenti ${e.giaFatte.length}` : '') +
+        `. Segnate nel pannello: ${r.segnate}.` +
+        (e.nonTrovate.length ? ` Non trovate su Viator: ${e.nonTrovate.length} (restano approvate).` : '')
+    );
+    if (n) setErrore(`Il giro si e\` fermato: ${e.errori.map((x) => x.perche.replace(/&rsquo;/g, "'")).join('; ')}. La riga e\` nel filtro «Errore».`);
+    await ricarica();
+    router.refresh();
+  };
+
+  const pubblica = async () => {
+    if (!pronte?.voci.length) return;
+    try {
+      await navigator.clipboard.writeText(pacco.current);
+    } catch {
+      /* niente: la scheda aperta da qui lo riceve comunque con postMessage */
+    }
+    window.open(ORIGINE_VIATOR + '/reviews', 'viator-pubblica');
+    setStato(
+      `Viator e\` aperto in un'altra scheda con ${pronte.voci.length} risposte pronte. Li\` premi il segnalibro «Pubblica approvate» nella barra dei preferiti.`
+    );
+  };
 
   const ricevi = async (grezzo: string) => {
     if (occupato.current) return;
     let voci: DaPortale[];
     try {
       const p = JSON.parse(grezzo);
+      if (p?.prestige === 'esito-pubblica') {
+        await riceviEsito(p as EsitoViator);
+        return;
+      }
       if (p?.prestige !== 'recensioni-viator' || !Array.isArray(p.voci)) throw new Error();
       voci = p.voci;
     } catch {
@@ -100,6 +162,12 @@ export function ScaricaViator({
   useEffect(() => {
     const ascolta = (e: MessageEvent) => {
       if (e.origin !== ORIGINE_VIATOR || typeof e.data !== 'string') return;
+      /* il segnalibro «Pubblica approvate» chiede l'elenco: glielo si
+         manda solo alla scheda che l'ha chiesto, e solo su Viator */
+      if (e.data.includes('"pronto-pubblica"')) {
+        if (pacco.current) (e.source as Window | null)?.postMessage(pacco.current, ORIGINE_VIATOR);
+        return;
+      }
       void ricevi(e.data);
     };
     window.addEventListener('message', ascolta);
@@ -148,6 +216,26 @@ export function ScaricaViator({
           SCARICA RECENSIONI DA VIATOR
         </Button>
 
+        <Button
+          size="xl"
+          color="green"
+          leftSection={<IconSend size={28} />}
+          onClick={pubblica}
+          disabled={!pronte?.voci.length || !!avanzamento}
+        >
+          PUBBLICA SU VIATOR{pronte ? ` (${pronte.voci.length} pronte)` : ''}
+        </Button>
+        {pronte && !pronte.voci.length && pronte.perche ? (
+          <Text size="sm" c="dimmed">
+            {pronte.perche}
+          </Text>
+        ) : null}
+        {pronte?.dopo ? (
+          <Text size="xs" c="dimmed">
+            Altre {pronte.dopo} approvate escono piu` tardi, al loro orario («Esci adesso» per anticiparle).
+          </Text>
+        ) : null}
+
         {avanzamento ? (
           <Stack gap={4}>
             <Text size="sm" fw={600}>
@@ -179,6 +267,17 @@ export function ScaricaViator({
             title="Trascinalo nella barra dei preferiti di Chrome (una volta sola)"
           >
             <IconBookmark size={16} /> Manda al pannello
+          </a>
+          <a
+            ref={segnalibroPubblica}
+            onClick={(e) => e.preventDefault()}
+            style={{
+              display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 12px', border: '2px dashed var(--mantine-color-green-7)',
+              borderRadius: 8, fontWeight: 700, color: 'var(--mantine-color-green-8)', textDecoration: 'none', cursor: 'grab',
+            }}
+            title="Trascinalo nella barra dei preferiti di Chrome (una volta sola)"
+          >
+            <IconBookmark size={16} /> Pubblica approvate
           </a>
           <Text size="xs" c="dimmed">
             ← la prima volta <b>trascinalo nella barra dei preferiti</b> (Ctrl+Maiusc+B se non la vedi).
