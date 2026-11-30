@@ -79,6 +79,17 @@ export function ScaricaViator({
     segnalibro.current?.setAttribute('href', SEGNALIBRO_VIATOR);
     segnalibroPubblica.current?.setAttribute('href', SEGNALIBRO_PUBBLICA);
     void ricarica();
+    /* 🔴 l'elenco va tenuto fresco: chiesto una volta sola all'apertura,
+       un «Esci adesso» premuto dopo non ci entrava (Tammy_G, 30/11/2026:
+       il pulsante diceva 1 pronta, quella vecchia). Si richiede ogni 20
+       secondi e ogni volta che si torna su questa scheda. */
+    const t = setInterval(() => void ricarica(), 20_000);
+    const f = () => void ricarica();
+    window.addEventListener('focus', f);
+    return () => {
+      clearInterval(t);
+      window.removeEventListener('focus', f);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
