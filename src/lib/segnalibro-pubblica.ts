@@ -106,6 +106,7 @@ esito.nonTrovate=restano.map(r=>r.id);
 const pacco=JSON.stringify(esito);
 const err=esito.errori.length?'<br><span style="color:#c92a2a"><b>Fermato:</b> '+esito.errori.map(e=>e.perche).join('; ')+'</span>':'';
 dì('Pubblicate <b>'+esito.fatte.length+'</b> di '+voci.length+'.'+(esito.giaFatte.length?' Gia&rsquo; presenti: '+esito.giaFatte.length+'.':'')+(esito.nonTrovate.length?' Non trovate: '+esito.nonTrovate.length+' (restano approvate).':'')+err+'<br><br><button id=prgo style="width:100%;padding:14px;font-size:18px;background:#2f9e44;color:#fff;border:0;border-radius:8px;cursor:pointer">SEGNA NEL PANNELLO</button><div id=prok style="margin-top:10px;font-size:14px"></div>');
+try{if(window.opener){window.opener.postMessage(pacco,'https://prestigerent.com');document.getElementById('prok').innerHTML='<b>Gia&rsquo; mandato al pannello.</b> Il pulsante serve solo se il pannello non si e&rsquo; aggiornato.';}}catch(e){}
 document.getElementById('prgo').onclick=async()=>{let ok='';const o=document.getElementById('prok');o.innerHTML='Mando...';
 try{if(window.opener){window.opener.postMessage(pacco,'https://prestigerent.com');ok='Mandato alla scheda del pannello. ';}}catch(e){}
 try{await Promise.race([navigator.clipboard.writeText(pacco),S(3000).then(()=>{throw 0})]);ok+='Copiato negli appunti. ';}catch(e){
