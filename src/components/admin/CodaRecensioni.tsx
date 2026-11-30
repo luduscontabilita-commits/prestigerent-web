@@ -34,6 +34,7 @@ import {
 } from '@tabler/icons-react';
 import {
   CRITERI,
+  FIRMA,
   graveDi,
   guaiDi,
   nomeDi,
@@ -243,6 +244,27 @@ function Stelle({ voto }: { voto: number | null }) {
       </Text>
     </Group>
   );
+}
+
+/* LE RISPOSTE RAPIDE, chieste dalla proprieta' il 30/11/2026: «mettici
+   vari flag, tra cui "Thank you very much Denise 👏" (nome variabile)».
+   Un clic e la risposta e' quella, gia' firmata: per le recensioni da
+   una riga, dove una risposta lunga stona. {nome} diventa il nome del
+   cliente; se il nome non c'e' (nome utente tipo «Trail64380982637») la
+   frase resta senza nome. */
+const RAPIDE: readonly string[] = [
+  'Thank you very much {nome} 👏',
+  'Thank you so much {nome}! 🍷',
+  'Thanks a lot {nome}, see you next time in Tuscany! 😊',
+  'Thank you {nome} for the lovely review and the 5-star rating! 🙏',
+  'Grazie mille {nome}! 👏',
+];
+
+function rapida(modello: string, nome: string | null): string {
+  const frase = nome ? modello.replace('{nome}', nome) : modello.replace(/\s*\{nome\}/, '');
+  return `${frase}
+
+${FIRMA}`;
 }
 
 function Numero({ n, che, colore, vai }: { n: number; che: string; colore?: string; vai?: () => void }) {
@@ -804,6 +826,28 @@ function Riquadro({
             </Button>
           ))}
         </Group>
+
+        {/* le risposte rapide: un clic sostituisce il testo; poi Salva o Approva */}
+        {!grave && (r.voto ?? 5) >= 4 ? (
+          <Group gap={4} wrap="wrap">
+            <Text size="xs" c="dimmed" mr={4}>
+              risposta rapida:
+            </Text>
+            {/* quella in italiano solo sotto una recensione in italiano */}
+            {RAPIDE.filter((m) => !m.startsWith('Grazie') || (r.lingua ?? '').startsWith('it')).map((m) => (
+              <Button
+                key={m}
+                size="compact-xs"
+                variant="light"
+                color="grape"
+                title="Sostituisce il testo qui sopra: poi «Salva la correzione» o «Approva»"
+                onClick={() => setRisposta(rapida(m, nomeDi(r.autore)))}
+              >
+                {rapida(m, nomeDi(r.autore)).split('\n')[0]}
+              </Button>
+            ))}
+          </Group>
+        ) : null}
 
         {messaggio ? (
           <Alert color="red" variant="light" p="xs">
