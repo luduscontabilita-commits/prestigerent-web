@@ -123,6 +123,10 @@ export default async function RecensioniPannello() {
       ) : null}
 
       <ScaricaViator
+        firmaApprovate={righe
+          .filter((r) => r.stato === 'approvata')
+          .map((r) => `${r.id}:${r.pubblicare_il ?? ''}`)
+          .join(',')}
         ultimoIngresso={
           ((data ?? []) as { creata?: string }[]).reduce<string | null>(
             (m, r) => (r.creata && (!m || r.creata > m) ? r.creata : m),

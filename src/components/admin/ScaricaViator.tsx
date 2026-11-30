@@ -43,9 +43,15 @@ function quandoLeggibile(iso: string | null): string {
 }
 
 export function ScaricaViator({
+  firmaApprovate,
   ultimoIngresso,
   recensionePiuRecente,
 }: {
+  /** id e orario di uscita delle approvate: quando cambia (approva, «Esci
+      adesso», orario), il conto del pulsante PUBBLICA si rifa' SUBITO.
+      Prima aspettava il giro dei 20 secondi: «come mai non si e'
+      aggiornata?!» (30/11/2026) */
+  firmaApprovate: string;
   /** quando e' entrata in coda l'ultima riga (colonna `creata`) */
   ultimoIngresso: string | null;
   /** la data della recensione piu' recente in coda, AAAA-MM-GG */
@@ -92,6 +98,11 @@ export function ScaricaViator({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    void ricarica();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [firmaApprovate]);
 
   const riceviEsito = async (e: EsitoViator) => {
     if (occupato.current) return;
