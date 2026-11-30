@@ -245,9 +245,18 @@ function Stelle({ voto }: { voto: number | null }) {
   );
 }
 
-function Numero({ n, che, colore }: { n: number; che: string; colore?: string }) {
+function Numero({ n, che, colore, vai }: { n: number; che: string; colore?: string; vai?: () => void }) {
+  /* 🔴 cliccabile: «dove cazzo sono le bozze» (30/11/2026) -- il numero
+     c'era, ma cliccandoci non succedeva niente */
   return (
-    <Card withBorder radius="md" padding="sm">
+    <Card
+      withBorder
+      radius="md"
+      padding="sm"
+      onClick={vai}
+      style={vai ? { cursor: 'pointer' } : undefined}
+      title={vai ? 'Clicca: ti porto all’elenco' : undefined}
+    >
       <Text fz={28} fw={800} lh={1.1} c={colore}>
         {n}
       </Text>
@@ -431,7 +440,7 @@ function Riquadro({
 
   /* `dove` e `cosa` dicono dove finisce la riga dopo l'azione. Senza,
      succede quello che e' successo il 23/10/2026 premendo «Haiku»: la
-     risposta viene scritta, la riga passa da «Da fare» a «Bozze», esce
+     risposta viene scritta, la riga passa da «Senza risposta» a «Da rispondere», esce
      dal filtro che si stava guardando e SPARISCE senza che niente lo
      dica. Chi guarda pensa di aver rotto qualcosa. */
   function esegui(
@@ -791,7 +800,7 @@ function Riquadro({
                     esegui(
                       () => scriviRisposta(r.id, m.id),
                       'bozze',
-                      `Risposta scritta con ${m.nome}: ora sta in «Bozze»`,
+                      `Risposta scritta con ${m.nome}: ora sta in «Da rispondere»`,
                       m.id
                     )
                   }
@@ -1144,6 +1153,14 @@ export function CodaRecensioni({
   meteo: Record<string, MeteoGiorno>;
 }) {
   const [filtro, setFiltro] = useState<Filtro>('bozze');
+  const vaiA = (f: Filtro) => {
+    setFiltro(f);
+    setAppenaToccate(new Set());
+    setAvviso(null);
+    requestAnimationFrame(() =>
+      document.getElementById('elenco-recensioni')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    );
+  };
   /* 🔴 VENTI ALLA VOLTA. Il 26/11/2026, entrate 141 recensioni in un
      colpo, il pannello disegnava 155 riquadri (ognuno con casella di testo
      e controlli) e il browser si bloccava per decine di secondi. Nessuno ne
@@ -1256,10 +1273,10 @@ export function CodaRecensioni({
       <CalendarioRecensioni righe={righe} meteo={meteo} />
 
       <SimpleGrid cols={{ base: 2, sm: 5 }} spacing="sm">
-        <Numero n={conti.daFare} che="senza risposta" colore={conti.daFare ? 'orange.8' : undefined} />
-        <Numero n={conti.bozze} che="bozze da leggere" />
-        <Numero n={conti.approvate} che="approvate, da incollare" colore="blue.8" />
-        <Numero n={conti.pubblicate} che="pubblicate &rarr; scheda «Pubblicate»" colore="green.8" />
+        <Numero n={conti.daFare} che="senza risposta scritta" colore={conti.daFare ? 'orange.8' : undefined} vai={() => vaiA('da-fare')} />
+        <Numero n={conti.bozze} che="DA RISPONDERE: leggi e approva →" colore="orange.8" vai={() => vaiA('bozze')} />
+        <Numero n={conti.approvate} che="approvate, da pubblicare →" colore="blue.8" vai={() => vaiA('approvate')} />
+        <Numero n={conti.pubblicate} che="pubblicate su Viator →" colore="green.8" vai={() => vaiA('pubblicate')} />
         <Card withBorder radius="md" padding="sm">
           <Text fz={28} fw={800} lh={1.1}>
             {(conti.speso * 100).toFixed(2)}
@@ -1288,16 +1305,16 @@ export function CodaRecensioni({
       <Alert color="gray" variant="light" p="sm">
         <Text size="xs">
           <b>Nessun portale permette di pubblicare da qui.</b> Viator, Tripadvisor e GetYourGuide non
-          hanno un&rsquo;API per scrivere una risposta: il giro e` <b>approva</b> →{' '}
-          <b>Copia</b> → <b>Apri nel portale</b> → incolla → <b>«L&rsquo;ho incollata»</b>. L&rsquo;ora
-          scritta accanto a ogni risposta dice quando toccherebbe a quella, per non pubblicarne
-          quindici nello stesso minuto.
+          hanno un&rsquo;API per scrivere una risposta: il giro e` <b>approva</b> → in cima il pulsante
+          verde <b>PUBBLICA SU VIATOR</b> → su Viator il segnalibro <b>«Pubblica approvate»</b>.
+          L&rsquo;ora scritta accanto a ogni risposta dice da quando puo` uscire; <b>«Esci adesso»</b>
+          la rende pronta subito.
         </Text>
       </Alert>
 
       <Importatore />
 
-      <Group justify="space-between" wrap="wrap" gap="xs">
+      <Group id="elenco-recensioni" justify="space-between" wrap="wrap" gap="xs">
         <SegmentedControl
           size="xs"
           value={filtro}
@@ -1308,8 +1325,8 @@ export function CodaRecensioni({
           }}
           data={[
             ...(conti.gravi ? [{ label: `⚠ A mano (${conti.gravi})`, value: 'gravi' }] : []),
-            { label: `Da fare (${conti.daFare})`, value: 'da-fare' },
-            { label: `Bozze (${conti.bozze})`, value: 'bozze' },
+            { label: `Senza risposta (${conti.daFare})`, value: 'da-fare' },
+            { label: `Da rispondere (${conti.bozze})`, value: 'bozze' },
             { label: `Approvate (${conti.approvate})`, value: 'approvate' },
             { label: `Pubblicate (${conti.pubblicate})`, value: 'pubblicate' },
             { label: `Tutte (${righe.length})`, value: 'tutte' },

@@ -208,8 +208,8 @@ export function ScaricaViator({
       !esito.nuove && !ids.length
         ? `Nessuna recensione nuova: il pannello e\` aggiornato (lette ${esito.lette} su Viator, c'erano gia\` tutte).`
         : `Fatto: ${esito.nuove} recensioni nuove, ${ids.length - saltate} risposte scritte` +
-            (saltate ? `, ${saltate} da fare a mano (accuse gravi o errore: le trovi in «A mano» o in «Da fare»).` : '.') +
-            ' Le trovi in «Bozze».'
+            (saltate ? `, ${saltate} da fare a mano (accuse gravi o errore: le trovi in «A mano» o in «Senza risposta»).` : '.') +
+            ' Le trovi in «Da rispondere».'
     );
     occupato.current = false;
     router.refresh();
