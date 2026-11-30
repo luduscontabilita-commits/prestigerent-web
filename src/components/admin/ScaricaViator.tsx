@@ -23,6 +23,7 @@ import { Alert, Button, Card, Group, Progress, Stack, Text } from '@mantine/core
 import { IconBookmark, IconClipboard, IconDownload, IconSend } from '@tabler/icons-react';
 import {
   daPubblicareSuViator,
+  escieAdessoTutte,
   esitoPubblicazioneViator,
   importaDaPortale,
   scriviRisposta,
@@ -308,9 +309,27 @@ export function ScaricaViator({
           </Text>
         ) : null}
         {pronte?.dopo ? (
-          <Text size="xs" c="dimmed">
-            Altre {pronte.dopo} approvate escono piu` tardi, al loro orario («Esci adesso» per anticiparle).
-          </Text>
+          <Group gap="sm">
+            <Text size="sm">
+              Altre <b>{pronte.dopo}</b> approvate aspettano il loro orario.
+            </Text>
+            <Button
+              size="sm"
+              variant="light"
+              color="green"
+              leftSection={<IconSend size={16} />}
+              onClick={async () => {
+                const r = await escieAdessoTutte();
+                if (!r.ok) return setErrore(r.errore ?? 'Non e` andata.');
+                setErrore(null);
+                setStato(`${r.quante} risposte pronte adesso: premi PUBBLICA SU VIATOR qui sopra.`);
+                await ricarica();
+                router.refresh();
+              }}
+            >
+              Falle uscire tutte adesso ({pronte.dopo})
+            </Button>
+          </Group>
         ) : null}
 
         {avanzamento ? (

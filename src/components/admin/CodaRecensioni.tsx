@@ -510,6 +510,54 @@ function Riquadro({
     }
   }
 
+  if (r.stato === 'approvata' && !aperta) {
+    return (
+      <Card withBorder radius="md" padding="xs" bg="var(--mantine-color-blue-0)">
+        <Group justify="space-between" wrap="wrap" gap="xs">
+          <Group gap={8} wrap="wrap">
+            <Badge color="blue" variant="filled">
+              ✓ approvata
+            </Badge>
+            <Stelle voto={r.voto} />
+            <Text size="sm" fw={600}>
+              {r.autore || 'senza nome'}
+            </Text>
+            <Text size="sm" c="dimmed" lineClamp={1} maw={380}>
+              «{r.titolo}»
+            </Text>
+          </Group>
+          <Group gap={8}>
+            <Text size="sm" fw={600} c="blue.8">
+              {r.pubblicare_il && new Date(r.pubblicare_il).getTime() <= Date.now()
+                ? 'pronta: premi PUBBLICA in cima'
+                : `esce dalle ${quando(r.pubblicare_il)}`}
+            </Text>
+            {!(r.pubblicare_il && new Date(r.pubblicare_il).getTime() <= Date.now()) ? (
+              <Button
+                size="compact-sm"
+                variant="light"
+                leftSection={<IconSend size={14} />}
+                loading={quale === 'subito'}
+                disabled={inCorso}
+                onClick={() => esegui(() => escieAdesso([r.id]), undefined, 'Pronta adesso: in cima premi PUBBLICA SU VIATOR', 'subito')}
+              >
+                Esci adesso
+              </Button>
+            ) : null}
+            <Button size="compact-sm" variant="subtle" onClick={() => setAperta(true)}>
+              ▼ Apri
+            </Button>
+          </Group>
+        </Group>
+        {messaggio ? (
+          <Text size="xs" c="red" mt={4}>
+            {messaggio}
+          </Text>
+        ) : null}
+      </Card>
+    );
+  }
+
   if (r.stato === 'pubblicata' && !aperta) {
     return (
       <Card withBorder radius="md" padding="xs" bg="var(--mantine-color-green-0)">
@@ -620,8 +668,8 @@ function Riquadro({
           </Group>
           <Group gap={8}>
           {/* la linguetta: aperta una pubblicata, si richiude da qui */}
-          {r.stato === 'pubblicata' ? (
-            <Button size="compact-sm" variant="light" color="green" onClick={() => setAperta(false)}>
+          {r.stato === 'pubblicata' || r.stato === 'approvata' ? (
+            <Button size="compact-sm" variant="light" color={r.stato === 'pubblicata' ? 'green' : 'blue'} onClick={() => setAperta(false)}>
               ▲ Chiudi
             </Button>
           ) : null}
@@ -1235,6 +1283,8 @@ export function CodaRecensioni({
      filtri */
   const dove = useMemo(() => posizioniNelPortale(righe), [righe]);
 
+  const ordineVisto = useRef<{ filtro: string; m: Map<number, number> }>({ filtro: '', m: new Map() });
+  if (ordineVisto.current.filtro !== filtro) ordineVisto.current = { filtro, m: new Map() };
   const viste = useMemo(() => {
     const tieni = (r: Riga, dentro: boolean) => dentro || appenaToccate.has(r.id);
     let lista = righe;
@@ -1261,9 +1311,16 @@ export function CodaRecensioni({
           perche' stava in mezzo ad altre 59: nessuno legge sessanta
           recensioni in fila. Una cosa che va vista si mette in cima, non
           si spera che qualcuno ci arrivi scorrendo. */
-    const peso = (r: Riga) =>
-      (appenaToccate.has(r.id) ? 0 : 2) + (graveDi(r.testo) ? 0 : 1);
-    return [...lista].sort((a, b) => peso(a) - peso(b));
+    /* 🔴 30/11/2026 CAMBIATO: la riga toccata NON salta piu' in cima.
+       Approvando, la scheda spariva da dove la stavi leggendo e finiva
+       sopra: «non so dove va la recensione, e' come se le dovessi
+       riscorrere tutte». Ora l'ordine si CONGELA alla prima volta che
+       una riga compare in questo filtro: approvata, resta li', chiusa in
+       una riga, e sotto c'e' la prossima da leggere. */
+    const pos = ordineVisto.current.m;
+    for (const r of lista) if (!pos.has(r.id)) pos.set(r.id, pos.size);
+    const peso = (r: Riga) => (graveDi(r.testo) && r.stato !== 'pubblicata' ? 0 : 1);
+    return [...lista].sort((a, b) => peso(a) - peso(b) || (pos.get(a.id) ?? 0) - (pos.get(b.id) ?? 0));
   }, [righe, filtro, appenaToccate]);
 
   return (

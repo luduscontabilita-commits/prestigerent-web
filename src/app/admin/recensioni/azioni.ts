@@ -805,3 +805,26 @@ export async function esitoPubblicazioneViator(e: EsitoViator): Promise<Esito & 
   revalidatePath('/admin/recensioni/');
   return { ok: true, segnate };
 }
+
+/**
+ * «Falle uscire tutte adesso», dal riquadro in cima: rende pronte SUBITO
+ * tutte le approvate che aspettano il loro orario. Non pubblica niente:
+ * dopo serve sempre PUBBLICA SU VIATOR e il segnalibro.
+ * Messo in cima il 30/11/2026: stava solo dentro il filtro «Approvate» e
+ * non lo trovava nessuno.
+ */
+export async function escieAdessoTutte(): Promise<Esito & { quante?: number }> {
+  const chi = await chiAgisce();
+  if (!chi.io) return { ok: false, errore: chi.errore ?? 'Non autorizzato.' };
+  const sb = await supabaseServer();
+  const ora = new Date().toISOString();
+  const { data, error } = await sb
+    .from('coda_recensioni')
+    .update({ pubblicare_il: ora, chi: chi.io.id })
+    .eq('stato', 'approvata')
+    .gt('pubblicare_il', ora)
+    .select('id');
+  if (error) return { ok: false, errore: error.message };
+  revalidatePath('/admin/recensioni/');
+  return { ok: true, quante: (data ?? []).length };
+}
