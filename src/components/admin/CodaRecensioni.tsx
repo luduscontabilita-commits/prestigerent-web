@@ -260,11 +260,12 @@ const RAPIDE: readonly string[] = [
   'Grazie mille {nome}! 👏',
 ];
 
+/* 🔴 30/11/2026: la frase rapida si AGGIUNGE, non sostituisce. La prima
+   versione buttava via la risposta scritta e metteva la frase al suo
+   posto: «queste sono cose DA AGGIUNGERE, non di certo sostituire
+   quanto scritto». */
 function rapida(modello: string, nome: string | null): string {
-  const frase = nome ? modello.replace('{nome}', nome) : modello.replace(/\s*\{nome\}/, '');
-  return `${frase}
-
-${FIRMA}`;
+  return nome ? modello.replace('{nome}', nome) : modello.replace(/\s*\{nome\}/, '');
 }
 
 function Numero({ n, che, colore, vai }: { n: number; che: string; colore?: string; vai?: () => void }) {
@@ -496,6 +497,8 @@ function Riquadro({
      la prima riga e il 🙏 ti finisce dopo la firma, il pulsante e' piu'
      fastidioso che utile. Se la casella non ha il fuoco, va in coda. */
   const casella = useRef<HTMLTextAreaElement>(null);
+  /* se hai cliccato dentro il testo, la frase rapida va li'; se no in testa */
+  const cursorePosato = useRef(false);
   function metti(emoji: string) {
     const el = casella.current;
     if (!el) {
@@ -783,6 +786,8 @@ function Riquadro({
         {/* la risposta */}
         <Textarea
           ref={casella}
+          onClick={() => (cursorePosato.current = true)}
+          onKeyUp={() => (cursorePosato.current = true)}
           label="La risposta"
           description={
             r.modello
@@ -840,10 +845,14 @@ function Riquadro({
                 size="compact-xs"
                 variant="light"
                 color="grape"
-                title="Sostituisce il testo qui sopra: poi «Salva la correzione» o «Approva»"
-                onClick={() => setRisposta(rapida(m, nomeDi(r.autore)))}
+                title="La aggiunge al testo: dove hai il cursore, oppure in cima"
+                onClick={() => {
+                  const frase = rapida(m, nomeDi(r.autore));
+                  if (cursorePosato.current) metti(frase);
+                  else setRisposta((t) => (t.trim() ? `${frase}\n\n${t}` : `${frase}\n\n${FIRMA}`));
+                }}
               >
-                {rapida(m, nomeDi(r.autore)).split('\n')[0]}
+                + {rapida(m, nomeDi(r.autore))}
               </Button>
             ))}
           </Group>
