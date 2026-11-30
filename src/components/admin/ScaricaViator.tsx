@@ -60,6 +60,29 @@ export function ScaricaViator({
   const router = useRouter();
   const segnalibro = useRef<HTMLAnchorElement>(null);
   const [stato, setStato] = useState<string | null>(null);
+  /* 🔴 L'ULTIMO CONTROLLO NON E' L'ULTIMO INGRESSO. «Ultimo scarico»
+     leggeva la riga piu' recente entrata in coda: dopo uno scarico con
+     zero novita' restava fermo all'ora vecchia, e sembrava che lo scarico
+     non fosse avvenuto (30/11/2026). L'ora del controllo si tiene in
+     questo browser: e' un promemoria per chi lavora qui, non un dato da
+     condividere, e se il browser non la conserva si vede solo l'ingresso. */
+  const [controllo, setControllo] = useState<string | null>(null);
+  useEffect(() => {
+    try {
+      setControllo(localStorage.getItem('prestige-ultimo-controllo-viator'));
+    } catch {
+      /* niente: si mostra solo l'ultimo ingresso */
+    }
+  }, []);
+  const segnaControllo = () => {
+    const ora = new Date().toISOString();
+    setControllo(ora);
+    try {
+      localStorage.setItem('prestige-ultimo-controllo-viator', ora);
+    } catch {
+      /* niente */
+    }
+  };
   const [errore, setErrore] = useState<string | null>(null);
   const [avanzamento, setAvanzamento] = useState<{ fatte: number; totale: number } | null>(null);
   const occupato = useRef(false);
@@ -180,10 +203,13 @@ export function ScaricaViator({
       if (!r.ok) saltate++;
     }
     setAvanzamento(null);
+    segnaControllo();
     setStato(
-      `Fatto: ${esito.nuove} recensioni nuove, ${ids.length - saltate} risposte scritte` +
-        (saltate ? `, ${saltate} da fare a mano (accuse gravi o errore: le trovi in «A mano» o in «Da fare»).` : '.') +
-        ' Le trovi in «Bozze».'
+      !esito.nuove && !ids.length
+        ? `Nessuna recensione nuova: il pannello e\` aggiornato (lette ${esito.lette} su Viator, c'erano gia\` tutte).`
+        : `Fatto: ${esito.nuove} recensioni nuove, ${ids.length - saltate} risposte scritte` +
+            (saltate ? `, ${saltate} da fare a mano (accuse gravi o errore: le trovi in «A mano» o in «Da fare»).` : '.') +
+            ' Le trovi in «Bozze».'
     );
     occupato.current = false;
     router.refresh();
@@ -252,7 +278,10 @@ export function ScaricaViator({
     <Card withBorder radius="md" padding="lg" style={{ borderColor: 'var(--mantine-color-orange-6)', borderWidth: 3 }}>
       <Stack gap="sm">
         <Text size="lg" fw={700}>
-          Ultimo scarico: {quandoLeggibile(ultimoIngresso)}
+          Ultimo controllo su Viator: {controllo ? quandoLeggibile(controllo) : 'non registrato su questo computer'}
+        </Text>
+        <Text size="sm" c="dimmed">
+          Ultima recensione nuova entrata: {quandoLeggibile(ultimoIngresso)}
         </Text>
         <Text size="sm" c={giorni !== null && giorni > 2 ? 'red' : 'dimmed'} fw={giorni !== null && giorni > 2 ? 700 : 400}>
           Recensione piu` recente in pannello:{' '}
@@ -300,9 +329,11 @@ export function ScaricaViator({
         ) : null}
 
         <Text size="xs" c="dimmed">
-          <b>Come funziona.</b> 1) Premi il pulsante: si apre Viator (devi essere entrato). 2) Li` premi il
-          segnalibro <b>«Manda al pannello»</b>: legge le recensioni nuove e le rimanda qui. 3) Qui
-          entrano in coda e le risposte si scrivono da sole. Niente viene pubblicato su Viator.
+          <b>Scaricare:</b> pulsante arancione → su Viator il segnalibro <b>«Manda al pannello»</b> → le
+          recensioni nuove entrano qui e le bozze si scrivono da sole. <b>Pubblicare:</b> approva le bozze →
+          pulsante verde → su Viator il segnalibro <b>«Pubblica approvate»</b> (massimo 5 per giro, 4-5
+          minuti, la scheda di Viator resta aperta). I segnalibri si cliccano <b>sempre sulla pagina di
+          Viator</b>, mai qui. Se il pannello non si aggiorna da solo: <b>«Incolla da Viator»</b>.
         </Text>
         <Group gap="sm">
           <a
