@@ -1,3 +1,4 @@
+import { esempiPer, FATTI_SAVERIO } from './stile-saverio.ts';
 /* COME SI RISPONDE A UNA RECENSIONE.
  *
  * Questo file e' l'unica fonte dei criteri: li usa il modello (finiscono
@@ -58,7 +59,7 @@ export const CRITERI: readonly string[] = [
   'IL SUO NOME, se c’è. Costa niente e cambia tutto.',
   'LA LUNGHEZZA LA DECIDE LA RECENSIONE, NON UN MODELLO FISSO. Se è una CRITICA: lunga e circostanziata, i punti che ha nominato lui uno per uno, ciascuno con qualcosa di concreto — cosa si fa in quel momento del giro, perché si va in quella cantina, com’è fatta quella giornata; da 120 a 250 parole, tre o quattro capoversi. Se è POSITIVA: si risponde come a una persona contenta, e la misura la detta lei — ha scritto due righe? due righe calde; ha raccontato la giornata? tre o quattro capoversi che entrano nel merito di quello che ha raccontato; una o due emoji se il tono le regge, mai di più. E LE RISPOSTE NON DEVONO SOMIGLIARSI FRA LORO: stessa apertura, stessa lunghezza e stessa chiusura su venti risposte in fila sono la firma di un programma.',
   'UMILTA’: NON CI SI LODA MAI DA SOLI. Il complimento l’ha fatto il cliente, e ripeterlo da parte nostra lo svuota. Vietato dire che le nostre guide sono fantastiche, che il servizio è eccellente, che siamo i migliori, che siamo orgogliosi di qualcosa. Si ringrazia, si gira il merito alla persona che c’era quel giorno, e si parla di quello che è SUCCESSO — non di quanto siamo bravi.',
-  'NIENTE FRASI DA UFFICIO STAMPA. «Ci scusiamo per il disagio», «la vostra soddisfazione è la nostra priorità», «grazie per il feedback»: le riconoscono tutti, e dicono che dall’altra parte non c’è nessuno.',
+  'LA VOCE È QUELLA DI SAVERIO (gli esempi qui sotto): saluto col nome («Hello Anna!»), grazie per la recensione, il merito girato alla guida e all’autista per nome, «I’ll forward your message to Leo», l’invito per un altro wine tour. Le sue formule si usano; quello che non si fa è COPIARE un esempio tale e quale, o aprire due risposte di fila con la stessa frase. Restano fuori solo «ci scusiamo per il disagio» e «la vostra soddisfazione è la nostra priorità».',
   'NON SI INVENTA NIENTE. Nessun dettaglio che non stia nella recensione o nei fatti noti del servizio. Mai un prezzo, mai un orario, mai il nome di una persona non citata.',
   'NON SI PROMETTE QUELLO CHE NON SI PUÒ DECIDERE. Rimborsi, sconti, omaggi: chi scrive la risposta non li decide, e una promessa pubblica non si ritira.',
   'SULLE CRITICHE: si riconosce il fatto, non si giustifica, e si sposta il seguito in privato una volta sola. Non si smentisce il cliente in pubblico, nemmeno quando ha torto: chi legge è il prossimo cliente, e guarda come reagisci.',
@@ -76,8 +77,6 @@ const FRASI_VUOTE: readonly { frase: RegExp; perche: string }[] = [
   { frase: /we (sincerely )?apologi[sz]e for (any|the) inconvenience/i, perche: 'formula da ufficio stampa' },
   { frase: /la (vostra|sua) soddisfazione [eè]'? (la nostra|il nostro)/i, perche: 'formula da ufficio stampa' },
   { frase: /your satisfaction is our (top )?priority/i, perche: 'formula da ufficio stampa' },
-  { frase: /grazie per (il|la) (tuo |suo )?(feedback|recensione)\b/i, perche: 'ringraziamento generico: non dice niente' },
-  { frase: /thank you for your (valuable |kind )?feedback\b/i, perche: 'ringraziamento generico: non dice niente' },
   /* 🔴 Trovata il 22/10/2026 su una recensione da una stella: il modello
      non usa la formula vietata, la RIGIRA -- «your feedback about X is
      very valuable». Dice la stessa cosa, cioe' niente, e suona peggio
@@ -85,9 +84,9 @@ const FRASI_VUOTE: readonly { frase: RegExp; perche: string }[] = [
      per la formula in qualunque ordine, non per la frase esatta. */
   { frase: /(feedback|suggerimento)[^.!?]{0,40}\b(valuable|preziosi|molto utile|very useful|important)/i, perche: 'il feedback «preziosissimo»: formula da ufficio stampa rigirata' },
   { frase: /\b(prendere|terro|terremo|take) .{0,25}(in considerazione|into account)\b/i, perche: 'promessa generica di «tenerne conto»: non dice cosa cambia' },
-  { frase: /\bil team di\b|\bthe .{0,20}team\b/i, perche: 'firma impersonale: si firma col nome dell’azienda' },
-  { frase: /non vediamo l'ora di (ri)?accoglier/i, perche: 'frase fatta' },
-  { frase: /we look forward to welcoming you/i, perche: 'frase fatta' },
+  /* solo in FIRMA: «our team» / «the whole team» nel corpo li usa anche
+     Saverio (30/11/2026); e' la firma «The Prestige team» che non va */
+  { frase: /(^|\n)\s*(il team di\b.*|the .{0,20}team)\s*$/i, perche: 'firma impersonale: si firma col nome dell’azienda' },
 ];
 
 /* 🔴 L'AUTOELOGIO, vietato dalla proprieta' il 23/10/2026: «evita
@@ -630,7 +629,10 @@ export function sistemaDi(azienda: string, firma: string = FIRMA): string {
        Haiku ha fatto lo stesso. Una pagina di prodotto le mostra in fila:
        venti risposte che cominciano uguale dicono a chiunque guardi che
        dall'altra parte c'e' un programma. */
-    'VIETATO aprire con «I’m so glad», «We’re so glad», «Thank you for your kind words» o qualunque altra formula che potrebbe aprire una risposta qualsiasi. Comincia da QUELLO CHE HA SCRITTO LUI: un nome, un luogo, un dettaglio.',
+    /* 🔴 30/11/2026: prima qui si VIETAVANO le aperture di Saverio
+       («Thank you for your kind words»). La proprieta': «non dovevi certo
+       vietarle». Si apre come apre lui; si varia, non si vieta. */
+    'APRI COME SAVERIO: «Hello <nome>!» se il nome c’è, poi un grazie («Thank you for the lovely review and the 5-star rating!», «Thank you for your kind words!»...). Varia la formula da una risposta all’altra, e subito dopo entra in quello che ha scritto LUI: la guida, l’autista, le cantine, un momento.',
     '',
     'Rispondi SOLO col testo della risposta: niente virgolette intorno, niente spiegazioni, niente titolo, niente oggetto.',
   ].join('\n');
@@ -699,6 +701,19 @@ export function compitoDi(rec: Recensione, fatti?: string): string {
     misuraDi(rec),
     `Scrivi la risposta in ${lingua.toUpperCase()}, dalla prima all'ultima parola.`,
   ];
+  /* gli esempi di Saverio: quattro, scelti per questa recensione */
+  const appunto =
+    (rec.voto !== null && rec.voto <= 4) ||
+    /\b(but|however|unfortunately|disappoint|only thing|wish)\b|\b(però|peccato|purtroppo)\b/i.test(rec.testo ?? '');
+  righe.push(
+    '',
+    'COME RISPONDE SAVERIO — quattro sue risposte vere. Prendi la voce, il tono, la struttura; NON copiarle e non riusarne i dettagli (nomi, cantine, episodi) se non stanno nella recensione:',
+    ...esempiPer(rec.id, appunto).map((e, i) => `--- esempio ${i + 1} ---\n${e}`),
+    '--- fine esempi ---',
+    '',
+    'Fatti che Saverio usa nelle risposte, SOLO se la recensione tocca quell’argomento:',
+    FATTI_SAVERIO
+  );
   if (fatti) {
     righe.push('', 'Fatti noti del servizio, da usare SOLO se servono e senza aggiungerne altri:', fatti);
   }
