@@ -825,8 +825,8 @@ function Riquadro({
               </>
             ) : (
               <>
-                Recensione positiva: bastano tre righe, e <b>Haiku</b> le scrive bene e costa meno di
-                tutti. Passa a Opus solo se questa risposta ti sta particolarmente a cuore.
+                Recensione positiva: la scrive <b>Gemini Flash</b>, il modello predefinito. Passa a
+                Opus solo se questa risposta ti sta particolarmente a cuore.
               </>
             )}
           </Text>

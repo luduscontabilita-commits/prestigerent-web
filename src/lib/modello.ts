@@ -118,7 +118,8 @@ export const MODELLI: readonly ModelloScelto[] = [
 ];
 
 /** Haiku, non Gemini: costa meno e scrive meglio (vedi sopra). */
-export const MODELLO_PREDEFINITO = 'anthropic/claude-haiku-5.5';
+/* 30/11/2026, la proprieta': «mettici Gemini di default» */
+export const MODELLO_PREDEFINITO = 'google/gemini-2.5-flash';
 
 export function modelloDi(id: string): ModelloScelto | undefined {
   return MODELLI.find((m) => m.id === id);

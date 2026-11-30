@@ -613,7 +613,8 @@ const LINGUE: Record<string, string> = {
  * nome dell'ACCOUNT (oggi `PR_Guest_Relations`) e il ruolo scelto nel
  * modulo. Finche' quel nome resta cosi', sulla stessa risposta si leggono
  * due nomi diversi. Va cambiato nelle impostazioni Viator. */
-export const FIRMA = 'Saverio';
+/* 30/11/2026, la proprieta': «Saverio: mettici Michele come firma fissa». */
+export const FIRMA = 'Michele';
 
 export function sistemaDi(azienda: string, firma: string = FIRMA): string {
   return [
