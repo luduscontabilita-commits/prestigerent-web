@@ -524,8 +524,8 @@ function Riquadro({
             <Text size="sm" fw={600}>
               {quando(r.pubblicata_il)}
             </Text>
-            <Button size="compact-sm" variant="subtle" onClick={() => setAperta(true)}>
-              Apri
+            <Button size="compact-sm" variant="light" color="green" onClick={() => setAperta(true)}>
+              ▼ Apri
             </Button>
           </Group>
         </Group>
@@ -609,6 +609,13 @@ function Riquadro({
               </Badge>
             ) : null}
           </Group>
+          <Group gap={8}>
+          {/* la linguetta: aperta una pubblicata, si richiude da qui */}
+          {r.stato === 'pubblicata' ? (
+            <Button size="compact-sm" variant="light" color="green" onClick={() => setAperta(false)}>
+              ▲ Chiudi
+            </Button>
+          ) : null}
           <Text size="md" fw={700}>
             {r.stato === 'pubblicata'
               ? `${dalSegnalibro ? 'pubblicata' : 'incollata'} il ${quando(r.pubblicata_il)}`
@@ -616,6 +623,7 @@ function Riquadro({
                 ? `scritta il ${new Date(r.data_recensione + 'T12:00:00Z').toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' })}`
                 : 'data non nota'}
           </Text>
+          </Group>
         </Group>
 
         <Group gap={8} wrap="wrap">
