@@ -303,6 +303,35 @@ export function ScaricaViator({
         >
           PUBBLICA SU VIATOR{pronte ? ` (${pronte.voci.length} pronte)` : ''}
         </Button>
+
+        {/* 🔴 IL TERZO PULSANTE, GRANDE COME GLI ALTRI DUE (30/11/2026: «quel
+            pulsante INCOLLA DA VIATOR, fallo piu' visibile e piu' parlante»).
+            Era un link minuscolo in fondo al riquadro. Serve dopo OGNI giro
+            su Viator, scarico o pubblicazione, quando il pannello non si e'
+            aggiornato da solo. */}
+        <Button
+          size="xl"
+          color="blue"
+          variant="filled"
+          leftSection={<IconClipboard size={28} />}
+          onClick={incolla}
+          styles={{ label: { whiteSpace: 'normal', textAlign: 'center', lineHeight: 1.2 } }}
+          h="auto"
+          py="sm"
+        >
+          HO FINITO SU VIATOR: AGGIORNA IL PANNELLO
+        </Button>
+        <Text size="xs" c="dimmed" ta="center" mt={-6}>
+          Premilo quando il riquadro su Viator ha finito (dopo «Manda al pannello» o «Segna nel pannello»):
+          prende quello che il segnalibro ha copiato e lo registra qui.
+        </Text>
+        {accanto && (errore || stato) ? (
+          <Alert color={errore ? 'red' : 'green'} variant="filled" p="sm">
+            <Text size="md" fw={700}>
+              {errore ?? stato}
+            </Text>
+          </Alert>
+        ) : null}
         {pronte && !pronte.voci.length && pronte.perche ? (
           <Text size="sm" c="dimmed">
             {pronte.perche}
@@ -352,7 +381,7 @@ export function ScaricaViator({
           recensioni nuove entrano qui e le bozze si scrivono da sole. <b>Pubblicare:</b> approva le bozze →
           pulsante verde → su Viator il segnalibro <b>«Pubblica approvate»</b> (massimo 5 per giro, 4-5
           minuti, la scheda di Viator resta aperta). I segnalibri si cliccano <b>sempre sulla pagina di
-          Viator</b>, mai qui. Se il pannello non si aggiorna da solo: <b>«Incolla da Viator»</b>.
+          Viator</b>, mai qui. Finito su Viator: il pulsante blu <b>HO FINITO SU VIATOR</b>.
         </Text>
         <Group gap="sm">
           <a
@@ -380,14 +409,7 @@ export function ScaricaViator({
           <Text size="xs" c="dimmed">
             ← la prima volta <b>trascinalo nella barra dei preferiti</b> (Ctrl+Maiusc+B se non la vedi).
           </Text>
-          <Button size="xs" variant="subtle" leftSection={<IconClipboard size={14} />} onClick={incolla}>
-            Incolla da Viator
-          </Button>
-          {accanto && (errore || stato) ? (
-            <Text size="sm" fw={700} c={errore ? 'red' : 'green.8'} style={{ flexBasis: '100%' }}>
-              {errore ?? stato}
-            </Text>
-          ) : null}
+
         </Group>
       </Stack>
     </Card>

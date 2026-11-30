@@ -124,7 +124,7 @@ document.getElementById('prgo').onclick=async()=>{let ok='';const o=document.get
 try{if(window.opener){window.opener.postMessage(pacco,'https://prestigerent.com');ok='Mandato alla scheda del pannello. ';}}catch(e){}
 try{await Promise.race([navigator.clipboard.writeText(pacco),S(3000).then(()=>{throw 0})]);ok+='Copiato negli appunti. ';}catch(e){
 try{const t=document.createElement('textarea');t.value=pacco;document.body.appendChild(t);t.select();if(document.execCommand('copy'))ok+='Copiato negli appunti. ';t.remove();}catch(e2){}}
-o.innerHTML=(ok||'Non sono riuscito a mandarlo: riprova.')+'<br><b>Torna alla scheda del pannello.</b> Se non si e&rsquo; aggiornato da solo, premi li&rsquo; «Incolla da Viator».';};
+o.innerHTML=(ok||'Non sono riuscito a mandarlo: riprova.')+'<br><b>Torna alla scheda del pannello.</b> Se non si e&rsquo; aggiornato da solo, premi li&rsquo; il pulsante blu HO FINITO SU VIATOR.';};
 })()`;
 
 /** L'indirizzo da trascinare nella barra dei preferiti. */
