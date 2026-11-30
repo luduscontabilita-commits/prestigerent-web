@@ -115,7 +115,9 @@ export function ScaricaViator({
     setStato(
       `Pubblicate su Viator: ${e.fatte.length}` +
         (e.giaFatte.length ? `, gia\` presenti ${e.giaFatte.length}` : '') +
-        `. Segnate nel pannello: ${r.segnate}.` +
+        `. Segnate nel pannello: ${r.segnate}` +
+        (r.segnate === 0 && e.fatte.length + e.giaFatte.length ? ' (erano gia` segnate: niente da aggiornare)' : '') +
+        '.' +
         (e.nonTrovate.length ? ` Non trovate su Viator: ${e.nonTrovate.length} (restano approvate).` : '')
     );
     if (n) setErrore(`Il giro si e\` fermato: ${e.errori.map((x) => x.perche.replace(/&rsquo;/g, "'")).join('; ')}. La riga e\` nel filtro «Errore».`);
@@ -216,9 +218,27 @@ export function ScaricaViator({
     setStato('Viator e` aperto in un\'altra scheda. Li` premi il segnalibro «Manda al pannello» nella barra dei preferiti.');
   };
 
+  /* 🔴 L'ESITO DI «INCOLLA» SI SCRIVE ACCANTO AL PULSANTE. Prima
+     finiva in cima al riquadro, lontano da dove si era cliccato, e
+     sembrava che il pulsante non facesse niente («quando premo incolla
+     mi deve dire subito li' cosa ha aggiornato», 30/11/2026). */
+  const [accanto, setAccanto] = useState(false);
   const incolla = async () => {
+    setAccanto(true);
+    setErrore(null);
+    if (occupato.current) {
+      setErrore('Sto gia` lavorando a un incolla precedente: aspetta che finisca.');
+      return;
+    }
+    setStato('Leggo gli appunti...');
     try {
-      await ricevi(await navigator.clipboard.readText());
+      const testo = await navigator.clipboard.readText();
+      if (!testo.includes('"prestige"')) {
+        setStato(null);
+        setErrore('Negli appunti non c'e` niente che venga da Viator: su Viator premi prima il pulsante verde del segnalibro (SEGNA NEL PANNELLO o MANDA AL PANNELLO).');
+        return;
+      }
+      await ricevi(testo);
     } catch {
       setErrore('Non riesco a leggere gli appunti: consenti l\'accesso quando il browser lo chiede.');
     }
@@ -313,6 +333,11 @@ export function ScaricaViator({
           <Button size="xs" variant="subtle" leftSection={<IconClipboard size={14} />} onClick={incolla}>
             Incolla da Viator
           </Button>
+          {accanto && (errore || stato) ? (
+            <Text size="sm" fw={700} c={errore ? 'red' : 'green.8'} style={{ flexBasis: '100%' }}>
+              {errore ?? stato}
+            </Text>
+          ) : null}
         </Group>
       </Stack>
     </Card>
