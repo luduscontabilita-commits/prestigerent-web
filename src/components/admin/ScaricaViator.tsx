@@ -102,13 +102,19 @@ export function ScaricaViator({
   };
 
   const pubblica = async () => {
-    if (!pronte?.voci.length) return;
+    if (!pronte?.voci.length) {
+      setErrore(pronte?.perche ?? 'Sto ancora chiedendo al server cosa c’e` da pubblicare: riprova fra un secondo.');
+      return;
+    }
+    /* 🔴 PRIMA la scheda, POI gli appunti. Al contrario, l'attesa degli
+       appunti consuma il «clic» e Chrome blocca la scheda come popup:
+       successo alla prima prova, 30/11/2026 («non succede una mazza»). */
+    window.open(ORIGINE_VIATOR + '/reviews', 'viator-pubblica');
     try {
       await navigator.clipboard.writeText(pacco.current);
     } catch {
       /* niente: la scheda aperta da qui lo riceve comunque con postMessage */
     }
-    window.open(ORIGINE_VIATOR + '/reviews', 'viator-pubblica');
     setStato(
       `Viator e\` aperto in un'altra scheda con ${pronte.voci.length} risposte pronte. Li\` premi il segnalibro «Pubblica approvate» nella barra dei preferiti.`
     );
@@ -221,7 +227,7 @@ export function ScaricaViator({
           color="green"
           leftSection={<IconSend size={28} />}
           onClick={pubblica}
-          disabled={!pronte?.voci.length || !!avanzamento}
+          disabled={!!avanzamento}
         >
           PUBBLICA SU VIATOR{pronte ? ` (${pronte.voci.length} pronte)` : ''}
         </Button>
