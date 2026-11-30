@@ -1508,10 +1508,9 @@ export function CodaRecensioni({
             leftSection={<IconSend size={14} />}
             loading={inCorsoTutte}
             onClick={() => {
-              if (!tutteSubito) {
-                setTutteSubito(true);
-                return;
-              }
+              /* 🔴 SENZA CONFERMA (30/11/2026): il secondo clic «Confermi?»
+                 non lo vedeva nessuno, e «ho premuto esci ma vedo sempre
+                 zero». Il pulsante non pubblica: sposta solo l'orario. */
               setTutteSubito(false);
               /* se ne hai spuntate alcune escono quelle; se non ne hai
                  spuntata nessuna, tutte */
@@ -1521,7 +1520,7 @@ export function CodaRecensioni({
                 setScelte(new Set());
                 setAvviso({
                   testo: e.ok
-                    ? `${e.quante} risposte messe in testa alla fila: escono al primo giro${impostazioni.automatico ? '' : ' — ma l’interruttore e’ SPENTO: accendilo, o non esce niente'}`
+                    ? `${e.quante} risposte pronte adesso: in cima alla pagina premi PUBBLICA SU VIATOR`
                     : (e.errore ?? 'Non e` andata.'),
                 });
               });
