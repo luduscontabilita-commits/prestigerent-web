@@ -235,7 +235,7 @@ export function ScaricaViator({
       const testo = await navigator.clipboard.readText();
       if (!testo.includes('"prestige"')) {
         setStato(null);
-        setErrore('Negli appunti non c'e` niente che venga da Viator: su Viator premi prima il pulsante verde del segnalibro (SEGNA NEL PANNELLO o MANDA AL PANNELLO).');
+        setErrore('Negli appunti non c’e` niente che venga da Viator: su Viator premi prima il pulsante verde del segnalibro (SEGNA NEL PANNELLO o MANDA AL PANNELLO).');
         return;
       }
       await ricevi(testo);
