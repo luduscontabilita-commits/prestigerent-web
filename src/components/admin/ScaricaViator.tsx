@@ -282,10 +282,10 @@ export function ScaricaViator({
           Ultimo controllo su Viator: {controllo ? quandoLeggibile(controllo) : 'non registrato su questo computer'}
         </Text>
         <Text size="sm" c="dimmed">
-          Ultima recensione nuova entrata: {quandoLeggibile(ultimoIngresso)}
+          Ultima volta che e` entrata una recensione nuova nel pannello: {quandoLeggibile(ultimoIngresso)}
         </Text>
         <Text size="sm" c={giorni !== null && giorni > 2 ? 'red' : 'dimmed'} fw={giorni !== null && giorni > 2 ? 700 : 400}>
-          Recensione piu` recente in pannello:{' '}
+          Data della recensione piu` recente (il giorno in cui il cliente l'ha scritta su Viator):{' '}
           {recensionePiuRecente ? recensionePiuRecente.split('-').reverse().join('/') : 'nessuna'}
           {giorni !== null && giorni > 2 ? ` — ${giorni} giorni fa: va scaricato` : ''}
         </Text>
