@@ -505,8 +505,11 @@ function Riquadro({
       setRisposta((t) => t + emoji);
       return;
     }
-    const a = el.selectionStart ?? el.value.length;
-    const b = el.selectionEnd ?? a;
+    /* 🔴 NON SI CANCELLA MAI NIENTE (proprieta', 11/12/2026: «cliccando
+       qui non deve cancellare il messaggio»). Se nel testo c'e' una parte
+       selezionata, la frase NON la sostituisce: si mette subito dopo. */
+    const b = el.selectionEnd ?? el.value.length;
+    const a = b;
     const nuovo = el.value.slice(0, a) + emoji + el.value.slice(b);
     setRisposta(nuovo);
     /* il cursore si rimette subito dopo l'emoji, se no riparte da capo
@@ -832,7 +835,7 @@ function Riquadro({
           ))}
         </Group>
 
-        {/* le risposte rapide: un clic sostituisce il testo; poi Salva o Approva */}
+        {/* le risposte rapide: un clic AGGIUNGE la frase, il testo resta; poi Salva o Approva */}
         {!grave && (r.voto ?? 5) >= 4 ? (
           <Group gap={4} wrap="wrap">
             <Text size="xs" c="dimmed" mr={4}>
@@ -848,8 +851,14 @@ function Riquadro({
                 title="La aggiunge al testo: dove hai il cursore, oppure in cima"
                 onClick={() => {
                   const frase = rapida(m, nomeDi(r.autore));
-                  if (cursorePosato.current) metti(frase);
-                  else setRisposta((t) => (t.trim() ? `${frase}\n\n${t}` : `${frase}\n\n${FIRMA}`));
+                  /* si AGGIUNGE sempre: dove sta il cursore (con uno spazio
+                     davanti se serve), oppure in cima. Il testo resta tutto. */
+                  const el = casella.current;
+                  if (cursorePosato.current && el && risposta.trim()) {
+                    const p = el.selectionEnd ?? el.value.length;
+                    const prima = el.value.slice(0, p);
+                    metti(prima && !/\s$/.test(prima) ? ` ${frase}` : frase);
+                  } else setRisposta((t) => (t.trim() ? `${frase}\n\n${t}` : `${frase}\n\n${FIRMA}`));
                 }}
               >
                 + {rapida(m, nomeDi(r.autore))}
